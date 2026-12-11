@@ -31,7 +31,7 @@ jobs:
         id: 'mint_identity_token'
         if: |-
           ${{ vars.APP_ID }}
-        uses: 'actions/create-github-app-token@v2'
+        uses: 'actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc' # v3.4.0
         with:
           app-id: '${{ vars.APP_ID }}'
           private-key: '${{ secrets.APP_PRIVATE_KEY }}'
@@ -41,7 +41,9 @@ jobs:
 
       - name: 'Checkout repository'
         # downloads the code to be analyzed
-        uses: 'actions/checkout@v5'
+        uses: 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803' # v6.1.0
+        with:
+          persist-credentials: 'false'
 
       - name: 'Prepare prompt context'
         shell: 'bash'
@@ -56,10 +58,11 @@ jobs:
             --arg pr "${PULL_REQUEST_NUMBER}" \
             --arg context "${ADDITIONAL_CONTEXT}" \
             '{repository: $repo, pull_request_number: $pr, additional_context: $context}' > .gemini/context.json
+          printf '!.gemini/\n.gemini/*\n!.gemini/context.json\n' > .gemini/review.geminiignore
 
       - name: 'Run Gemini pull request review'
         # reviews code with detailed set of instructions for the Gemini 
-        uses: 'google-github-actions/run-gemini-cli@main'
+        uses: 'google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489' # v0.1.22
         id: 'gemini_pr_review'
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
@@ -91,6 +94,25 @@ jobs:
                 "enabled": false,
                 "target": "gcp"
               },
+              "context": {
+                "fileFiltering": {
+                  "customIgnoreFilePaths": [
+                    ".gemini/review.geminiignore"
+                  ]
+                }
+              },
+              "security": {
+                "environmentVariableRedaction": {
+                  "enabled": true,
+                  "allowed": [
+                    "ISSUE_TITLE",
+                    "ISSUE_BODY",
+                    "PULL_REQUEST_NUMBER",
+                    "REPOSITORY",
+                    "ADDITIONAL_CONTEXT"
+                  ]
+                }
+              },
               "mcpServers": {
                 "github": {
                   "command": "docker",
@@ -112,15 +134,18 @@ jobs:
                   }
                 }
               },
-              "shell": {
-                "allowEnv": [
-                  "ISSUE_TITLE",
-                  "ISSUE_BODY",
-                  "PULL_REQUEST_NUMBER",
-                  "REPOSITORY",
-                  "ADDITIONAL_CONTEXT"
+              "tools": {
+                "core": [
+                  "read_file",
+                  "grep_search",
+                  "glob",
+                  "list_directory"
                 ],
-                "allowCommands": ["cat", "echo", "grep", "head", "tail"]
+                "allowed": [
+                  "mcp_github_add_comment_to_pending_review",
+                  "mcp_github_pull_request_read",
+                  "mcp_github_pull_request_review_write"
+                ]
               }
             }
           extensions: |
