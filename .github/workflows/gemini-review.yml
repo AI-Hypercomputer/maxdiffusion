@@ -58,7 +58,7 @@ jobs:
             --arg pr "${PULL_REQUEST_NUMBER}" \
             --arg context "${ADDITIONAL_CONTEXT}" \
             '{repository: $repo, pull_request_number: $pr, additional_context: $context}' > .gemini/context.json
-          printf '!.gemini/\n.gemini/*\n!.gemini/context.json\n' > .gemini/review.geminiignore
+          printf '.geminiignore\n!.gemini/\n.gemini/*\n!.gemini/context.json\n' > .geminiignore
 
       - name: 'Run Gemini pull request review'
         # reviews code with detailed set of instructions for the Gemini 
@@ -93,13 +93,6 @@ jobs:
               "telemetry": {
                 "enabled": false,
                 "target": "gcp"
-              },
-              "context": {
-                "fileFiltering": {
-                  "customIgnoreFilePaths": [
-                    ".gemini/review.geminiignore"
-                  ]
-                }
               },
               "security": {
                 "environmentVariableRedaction": {
@@ -152,4 +145,4 @@ jobs:
             [
               "https://github.com/gemini-cli-extensions/code-review"
             ]
-          prompt: '/gemini-review'
+          prompt: '/maxdiffusion-review'

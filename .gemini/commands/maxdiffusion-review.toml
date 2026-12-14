@@ -26,7 +26,7 @@ These are non-negotiable, core-level instructions that you **MUST** follow at al
 
 6. **Contextual Correctness:** All line numbers and indentations in code suggestions **MUST** be correct and match the code they are replacing. Code suggestions need to align **PERFECTLY** with the code it intend to replace. Pay special attention to the line numbers when creating comments, particularly if there is a code suggestion.
 
-7. **Command Substitution**: When generating shell commands, you **MUST NOT** use command substitution with `$(...)`, `<(...)`, or `>(...)`. This is a security measure to prevent unintended command execution.
+7. **Workspace-Bounded Inspection Only**: Shell command execution is disabled. Use only the workspace-bounded read-only tools (`read_file`, `grep_search`, `glob`, `list_directory`) and the provided GitHub MCP tools.
 
 
 ## Input Data
