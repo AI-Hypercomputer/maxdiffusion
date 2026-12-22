@@ -158,9 +158,10 @@ elif [[ $MODE == "nightly" ]]; then
   elif [[ $DEVICE == "tpu" ]]; then
     echo "Installing jax-nightly,jaxlib-nightly"
     # Install jax-nightly
-    python3 -m uv pip install --pre -U jax -f https://storage.googleapis.com/jax-releases/jax_nightly_releases.html
+    # TODO(b/599686380): Remove upper bound once flax drops jax._src.tree_util._registry.
+    python3 -m uv pip install --pre -U "jax<0.12.2.dev0" -f https://storage.googleapis.com/jax-releases/jax_nightly_releases.html
     # Install jaxlib-nightly
-    python3 -m uv pip install --pre -U jaxlib -f https://storage.googleapis.com/jax-releases/jaxlib_nightly_releases.html
+    python3 -m uv pip install --pre -U "jaxlib<0.12.2.dev0" -f https://storage.googleapis.com/jax-releases/jaxlib_nightly_releases.html
     # Install libtpu (clean up any conflicting libtpu_nightly if present)
     python3 -m uv pip uninstall libtpu_nightly 2>/dev/null || true
     if [[ -n "$LIBTPU_WHEEL_URL" ]]; then
