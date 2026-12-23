@@ -151,16 +151,18 @@ elif [[ $MODE == "nightly" ]]; then
   if [[ $DEVICE == "gpu" ]]; then
       echo "Installing jax-nightly, jaxlib-nightly"
       # Install jax-nightly
-      python3 -m uv pip install -U --pre jax jaxlib jax-cuda12-plugin[with_cuda] jax-cuda12-pjrt -f https://storage.googleapis.com/jax-releases/jax_nightly_releases.html
+      # TODO(b/599686380): Remove upper bound once flax drops jax._src.tree_util._registry.
+      python3 -m uv pip install -U --pre "jax<0.12.2.dev0" "jaxlib<0.12.2.dev0" "jax-cuda12-plugin[with_cuda]<0.12.2.dev0" "jax-cuda12-pjrt<0.12.2.dev0" -f https://storage.googleapis.com/jax-releases/jax_nightly_releases.html
       # Install Transformer Engine
       export NVTE_FRAMEWORK=jax
       python3 -m uv pip install git+https://github.com/NVIDIA/TransformerEngine.git@stable
   elif [[ $DEVICE == "tpu" ]]; then
     echo "Installing jax-nightly,jaxlib-nightly"
     # Install jax-nightly
-    python3 -m uv pip install --pre -U jax -f https://storage.googleapis.com/jax-releases/jax_nightly_releases.html
+    # TODO(b/599686380): Remove upper bound once flax drops jax._src.tree_util._registry.
+    python3 -m uv pip install --pre -U "jax<0.12.2.dev0" -f https://storage.googleapis.com/jax-releases/jax_nightly_releases.html
     # Install jaxlib-nightly
-    python3 -m uv pip install --pre -U jaxlib -f https://storage.googleapis.com/jax-releases/jaxlib_nightly_releases.html
+    python3 -m uv pip install --pre -U "jaxlib<0.12.2.dev0" -f https://storage.googleapis.com/jax-releases/jaxlib_nightly_releases.html
     # Install libtpu (clean up any conflicting libtpu_nightly if present)
     python3 -m uv pip uninstall libtpu_nightly 2>/dev/null || true
     if [[ -n "$LIBTPU_WHEEL_URL" ]]; then
