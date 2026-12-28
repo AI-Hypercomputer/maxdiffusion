@@ -247,7 +247,12 @@ def load_state_if_possible(
         if checkpoint_item == "ltxvid_transformer":
           return checkpoint_manager.restore(latest_step, args=ocp.args.StandardRestore(abstract_unboxed_pre_state))
         else:
-          item = {checkpoint_item: orbax.checkpoint.args.PyTreeRestore(item=abstract_unboxed_pre_state)}
+          restore_args = ocp.checkpoint_utils.construct_restore_args(abstract_unboxed_pre_state)
+          item = {
+              checkpoint_item: orbax.checkpoint.args.PyTreeRestore(
+                  item=abstract_unboxed_pre_state, restore_args=restore_args
+              )
+          }
           return checkpoint_manager.restore(latest_step, args=orbax.checkpoint.args.Composite(**item))
 
       def map_to_pspec(data):
@@ -271,17 +276,20 @@ def load_state_if_possible(
           replica_axis_index=0,
           broadcast_memory_limit_bytes=1024 * 1024 * 1000,  # 1000 MB limit
       )
+      previous_handler = ocp.type_handlers.get_type_handler(jax.Array)
       ocp.type_handlers.register_type_handler(jax.Array, array_handler, override=True)
-
-      restore_args = jax.tree_util.tree_map(
-          map_to_pspec,
-          abstract_unboxed_pre_state,
-      )
-      item = {checkpoint_item: ocp.args.PyTreeRestore(item=abstract_unboxed_pre_state, restore_args=restore_args)}
-      return checkpoint_manager.restore(latest_step, args=orbax.checkpoint.args.Composite(**item))
-    except:
-      max_logging.log(f"could not load {checkpoint_item} from orbax")
-      return None
+      try:
+        restore_args = jax.tree_util.tree_map(
+            map_to_pspec,
+            abstract_unboxed_pre_state,
+        )
+        item = {checkpoint_item: ocp.args.PyTreeRestore(item=abstract_unboxed_pre_state, restore_args=restore_args)}
+        return checkpoint_manager.restore(latest_step, args=orbax.checkpoint.args.Composite(**item))
+      finally:
+        ocp.type_handlers.register_type_handler(jax.Array, previous_handler, override=True)
+    except Exception as e:
+      max_logging.log(f"Failed to load {checkpoint_item} from orbax at step {latest_step}: {e}")
+      raise
 
 
 def get_cpu_mesh_and_sharding() -> Tuple[Mesh, NamedSharding]:

@@ -232,7 +232,7 @@ class StableDiffusionTrainer(BaseStableDiffusionTrainer):
       if step != 0 and self.config.checkpoint_every != -1 and step % self.config.checkpoint_every == 0:
         train_states["unet_state"] = unet_state
         train_states["vae_state"] = vae_state
-        train_states["text_encoder"] = text_encoder_state
+        train_states["text_encoder_state"] = text_encoder_state
         self.save_checkpoint(step, pipeline, params, train_states, data_iterator)
 
       if self.checkpoint_manager.reached_preemption(step):
@@ -250,7 +250,7 @@ class StableDiffusionTrainer(BaseStableDiffusionTrainer):
 
     train_states["unet_state"] = unet_state
     train_states["vae_state"] = vae_state
-    train_states["text_encoder"] = text_encoder_state
+    train_states["text_encoder_state"] = text_encoder_state
     # save the inference states of the last checkpoint so they can be easily loaded during gen.
     self.save_checkpoint(self.config.max_train_steps - 1, pipeline, params, train_states, data_iterator)
     self.checkpoint_manager.wait_until_finished()
