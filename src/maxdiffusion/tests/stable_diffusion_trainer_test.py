@@ -135,6 +135,68 @@ class StableDiffusionTrainerTest(unittest.TestCase):
       kwargs = mock_train_utils.record_scalar_metrics.call_args.kwargs
       self.assertEqual(kwargs.get("total_weights"), 1500)
 
+  @patch("maxdiffusion.trainers.stable_diffusion_trainer.train_utils")
+  @patch("maxdiffusion.trainers.stable_diffusion_trainer.max_utils")
+  @patch("maxdiffusion.trainers.stable_diffusion_trainer.jax")
+  @patch("maxdiffusion.trainers.stable_diffusion_trainer.os")
+  def test_training_loop_saves_updated_text_encoder_state(self, mock_os, mock_jax, mock_max_utils, mock_train_utils):
+    mock_jax.process_index.return_value = 0
+    mock_jax.random.split.return_value = ("dummy1", "dummy2")
+    mock_os.environ = {"LIBTPU_INIT_ARGS": ""}
+    mock_max_utils.profiler_enabled.return_value = False
+    mock_max_utils.calculate_num_params_from_pytree.return_value = 100
+    mock_train_utils.get_first_step.return_value = 0
+
+    initial_unet_state = MagicMock(name="initial_unet_state")
+    updated_unet_state = MagicMock(name="updated_unet_state")
+    vae_state = MagicMock(name="vae_state")
+    initial_te_state = MagicMock(name="initial_te_state")
+    updated_te_state = MagicMock(name="updated_te_state")
+
+    train_states = {
+        "unet_state": initial_unet_state,
+        "vae_state": vae_state,
+        "text_encoder_state": initial_te_state,
+    }
+    p_train_step = MagicMock(return_value=(updated_unet_state, updated_te_state, {}, "rngs"))
+    lr_scheduler = MagicMock(return_value=0.001)
+
+    with patch("maxdiffusion.trainers.stable_diffusion_trainer.BaseStableDiffusionTrainer.__init__", return_value=None):
+      config = MockConfig(
+          train_text_encoder=True,
+          max_train_steps=3,
+          per_device_batch_size=1,
+          checkpoint_every=1,
+          write_metrics=False,
+          metrics_file=None,
+          gcs_metrics=None,
+          skip_first_n_steps_for_profiler=999,
+          profiler_steps=10,
+      )
+      trainer = StableDiffusionTrainer(config)
+      trainer.config = config
+      trainer.total_train_batch_size = 1
+      trainer.per_device_tflops = 1.0
+      trainer.rng = "rng"
+      trainer.checkpoint_manager = MagicMock()
+      trainer.checkpoint_manager.reached_preemption.return_value = False
+
+      saved_snapshots = []
+
+      def record_save(step, pipeline, params, states, data_iterator=None):
+        saved_snapshots.append((int(step), dict(states)))
+
+      trainer.save_checkpoint = record_save
+
+      trainer.training_loop(p_train_step, None, None, train_states, MagicMock(), lr_scheduler)
+
+    # Periodic checkpoints at steps 1 and 2, plus final checkpoint at step 2.
+    self.assertEqual(len(saved_snapshots), 3)
+    for _, saved_states in saved_snapshots:
+      self.assertIs(saved_states["unet_state"], updated_unet_state)
+      self.assertIs(saved_states["text_encoder_state"], updated_te_state)
+      self.assertNotIn("text_encoder", saved_states)
+
 
 if __name__ == "__main__":
   unittest.main()
